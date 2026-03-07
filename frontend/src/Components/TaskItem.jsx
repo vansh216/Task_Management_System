@@ -6,21 +6,21 @@ const priority = {
 
 export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
   return (
-    <div className={`flex items-center gap-4 px-5 py-4 rounded-2xl bg-white/5 border border-white/10 hover:border-white/20 hover:translate-x-1 transition-all duration-200 ${task.done ? "opacity-50" : ""}`}>
+    <div className={`flex items-center gap-4 px-5 py-4 rounded-2xl bg-white/5 border border-white/10 hover:border-white/20 hover:translate-x-1 transition-all duration-200 ${task.status === "Completed" ? "opacity-50" : ""}`}>
 
       {/* Checkbox */}
       <button
         onClick={() => onToggle(task._id)}
         className={`w-6 h-6 shrink-0 rounded-lg flex items-center justify-center text-xs font-bold border-2 cursor-pointer transition-all duration-200
-          ${task.done ? "bg-brand border-brand text-dark" : "bg-transparent border-white/20 text-transparent"}`}
+          ${task.status === "Completed" ? "bg-brand border-brand text-dark" : "bg-transparent border-white/20 text-transparent"}`}
       >✓</button>
 
       {/* Body */}
       <div className="flex-1 min-w-0">
-        <p className={`text-sm font-medium text-white mb-1.5 ${task.done ? "line-through opacity-60" : ""}`}>
+        <p className={`text-sm font-medium text-white mb-1.5 ${task.status === "Completed" ? "line-through opacity-60" : ""}`}>
           {task.title}
         </p>
-         <p className={`text-sm font-medium text-gray-500 mb-1.5 ${task.done ? "line-through opacity-60" : ""}`}>
+         <p className={`text-sm font-medium text-gray-500 mb-1.5 ${task.status === "Completed" ? "line-through opacity-60" : ""}`}>
          
           {task.description}
         </p>

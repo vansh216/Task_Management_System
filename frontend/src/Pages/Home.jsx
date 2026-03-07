@@ -6,6 +6,7 @@ import TaskItem from "../Components/TaskItem";
 import EditModal from "../Components/EditModal";
 import api from "../api";
 import { useEffect } from "react";
+import Logout from "../Components/Logout";
 
 
 
@@ -13,9 +14,10 @@ const CATS = ["Pending", "Completed"];
 
 export default function Home() {
   const [tasks, setTasks] = useState([]);
+  const [UserName, setUserName] = useState("");
   const [description, setDescription] = useState("");
   const [input, setInput] = useState("");
-  const [priority, setPriority] = useState("Low");
+  const [priority, setPriority] = useState("low");
   const [category, setCategory] = useState("Pending");
   const [filter, setFilter] = useState("All");
   const [total, setTotal] = useState(0);
@@ -23,11 +25,10 @@ export default function Home() {
   const navigate = useNavigate();
 
   const filtered = tasks.filter((t) =>
-    filter === "All" ? true : filter === "Active" ? !t.done : t.done
-  );
+    filter === "All" ? true : filter === "Active" ? t.status === "Pending" : t.status === "Completed");
 
 
-  const done = tasks.filter((t) => t.done).length;
+  const done = tasks.filter((t) => t.status === "Completed").length;
   const active = total - done;
 
 
@@ -35,41 +36,49 @@ export default function Home() {
 
   // Add task
   const addTask = async () => {
+    
     if (!input.trim()) return;
     const res = await api.post("/task/create", { title: input, description: description, priority: priority, status: category });
-    
-    setTasks((t) => [...t, res.data]);
-    console.log(tasks);
     setInput("");
     setDescription("");
   };
 
   // Update task
   const saveEdit = async (updated) => {
-    await api.put(`/task/update/${updated._id}`, updated);
-    setTasks((t) => t.map((x) => x._id === updated._id ? updated : x));
-    setEditTask(null);
+    await api.put(`/task/update/${updated._id}`,updated);
+    
   };
 
   // Toggle done
   const toggleTask = async (id) => {
     const task = tasks.find((t) => t._id === id);
-    await api.patch(`/task/${id}`, { done: !task.done });
-    setTasks((t) => t.map((x) => x._id === id ? { ...x, done: !x.done } : x));
+    await api.patch(`/task/toggle/${id}`, { status: task.status === "Completed" ? "Pending" : "Completed" });
+    setTasks((t) => t.map((x) => x._id === id ? { ...x, status: x.status === "Completed" ? "Pending" : "Completed" } : x));
   };
 
   // Delete task
   const deleteTask = async (id) => {
     await api.delete(`/task/delete/${id}`);
-    // setTasks((t) => t.filter((x) => x._id !== id));
+    setTasks((t) => t.filter((x) => x._id !== id));
   };
+
+   const handleLogout = async () => {
+      await api.post("/user/signout"); 
+      navigate("/signin");
+    };
 
   useEffect(() => {
     const fetchTasks = async () => {
-      const res = await api.get("/task");
+      try {
+         const res = await api.get("/task");
+           setUserName(res.data.user.name);
+          //  const tasks = await res.data.tasks.filter((t) => t.user === res.data.user._id);
       setTasks(res.data.tasks);
       setTotal(res.data.tasks.length);
-    };
+      } catch (error) {
+        return navigate("/signin")
+      }
+       };
 
     fetchTasks();
   }, [addTask, saveEdit, toggleTask, deleteTask]);
@@ -86,18 +95,15 @@ export default function Home() {
 
         {/* Brand */}
         <div className="flex items-center gap-3 px-2 mb-6">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand to-purple flex items-center justify-center text-base shrink-0">
-            ⚡
-          </div>
           <span className="text-lg font-bold text-white" style={{ fontFamily: "var(--font-heading)" }}>
             TaskFlow
           </span>
         </div>
 
         {/* Nav */}
-        {[["🏠", "Dashboard", "All"], ["⚡", "Active", "Active"], ["✅", "Completed", "Done"]].map(([icon, label, f]) => (
+        {[["🏠", "Dashboard", "All"], ["⚡", "Active", "Active"], ["✅", "Completed", "Done"]].map(([icon, label, f], index) => (
           <button
-            key={f}
+            key={index}
             onClick={() => setFilter(f)}
             className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium w-full text-left cursor-pointer border transition-all duration-200
               ${filter === f
@@ -114,13 +120,10 @@ export default function Home() {
         <div className="mt-auto pt-4">
           <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10">
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple to-brand flex items-center justify-center text-xs font-bold text-dark shrink-0">
-              J
+              {UserName.charAt(0).toUpperCase()}
             </div>
-            <span className="flex-1 text-sm font-medium text-white truncate">Jane Doe</span>
-            <button
-              onClick={() => navigate("/signin")}
-              className="text-xs font-semibold text-danger bg-transparent border-none cursor-pointer hover:opacity-70 transition-opacity"
-            >Exit</button>
+            <span className="flex-1 text-sm font-medium text-white truncate">{UserName}</span>
+           
           </div>
         </div>
 
@@ -130,12 +133,16 @@ export default function Home() {
       <main className="relative z-10 flex-1 px-10 py-9 overflow-y-auto min-w-0">
 
         {/* Header */}
+       <div className="flex justify-between items-center mb-8">
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-white tracking-tight" style={{ fontFamily: "var(--font-heading)" }}>
-            My Workspace ✦
+            {UserName} Workspace 
           </h1>
+
           <p className="text-sm text-white/40 mt-1">Stay focused. Ship things.</p>
         </div>
+        <Logout onLogout={()=>handleLogout()}/>
+              </div> 
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3  gap-4 mb-8">
@@ -165,9 +172,9 @@ export default function Home() {
             onChange={(e) => setPriority(e.target.value)}
             className="px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm outline-none cursor-pointer"
           >
-            <option value="High">🔴 High</option>
-            <option value="Medium">🟡 Medium</option>
-            <option value="Low">🟢 Low</option>
+            <option value="high">🔴 High</option>
+            <option value="medium">🟡 Medium</option>
+            <option value="low">🟢 Low</option>
           </select>
           <select
             value={category}

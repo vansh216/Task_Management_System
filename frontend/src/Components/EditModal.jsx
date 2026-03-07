@@ -1,11 +1,13 @@
 import { useState } from "react";
 
-const CATS = ["General", "Design", "Dev", "Meetings", "Research", "Other"];
+const CATS = ["Pending", "Completed"];
 
 export default function EditModal({ task, onSave, onClose }) {
-  const [title,    setTitle]    = useState(task.title);
+  console.log(task)
+  const [title,    setTitle]    = useState(task.title)
+  const [description, setDescription] = useState(task.description);
   const [priority, setPriority] = useState(task.priority);
-  const [category, setCategory] = useState(task.category);
+  const [category, setCategory] = useState(task.status);
 
   return (
     <div
@@ -23,6 +25,15 @@ export default function EditModal({ task, onSave, onClose }) {
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all duration-200"
+          />
+        </div>
+
+         <div className="mb-4">
+          <label className="block text-xs font-semibold uppercase tracking-widest text-white/40 mb-2">Description</label>
+          <input
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
             className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all duration-200"
           />
         </div>
@@ -57,7 +68,7 @@ export default function EditModal({ task, onSave, onClose }) {
             className="flex-1 py-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm font-semibold hover:border-white/25 transition-all duration-200 cursor-pointer"
           >Cancel</button>
           <button
-            onClick={() => { onSave({ ...task, title, priority, category }); onClose(); }}
+            onClick={() => { onSave({ ...task, title, description, priority, category }); onClose(); }}
             className="flex-[2] py-3 rounded-xl bg-gradient-to-r from-purple to-brand text-dark text-sm font-bold hover:opacity-90 transition-all duration-200 cursor-pointer border-none"
             style={{ fontFamily: "var(--font-heading)" }}
           >Save Changes</button>
